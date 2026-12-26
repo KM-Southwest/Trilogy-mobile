@@ -1,4 +1,4 @@
-const CACHE_NAME = "trilogy-android-mvp-v15";
+const CACHE_NAME = "trilogy-android-mvp-v16";
 const ASSETS = [
   "./",
   "./index.html",
@@ -42,16 +42,16 @@ self.addEventListener("fetch", (event) => {
   // Selalu network-only untuk endpoint Supabase API
   if (url.hostname.endsWith(".supabase.co")) return;
 
+  // Network-first agar update GitHub Pages langsung tampil saat refresh, tetap offline-capable
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((resp) => {
+    fetch(req)
+      .then((resp) => {
         if (resp && resp.status === 200 && url.origin === self.location.origin) {
           const clone = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }
         return resp;
-      }).catch(() => caches.match("./index.html"));
-    })
+      })
+      .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
   );
 });
