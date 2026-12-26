@@ -18,6 +18,10 @@
       transactions: {},
       debts: {},
       savings_goals: {},
+      accounts: {},
+      categories: {},
+      receivables: {},
+      planned_incomes: {},
     },
     catatan: {
       notebooks: {},
@@ -27,7 +31,7 @@
     },
     manifests: [],
     last_full_sync_at: "",
-    schema_version: 2,
+    schema_version: 3,
   });
 
   function loadStore() {
@@ -151,11 +155,15 @@
 
     const modules = ["planer", "keuangan", "catatan"];
 
-    // Auto-reset cursor catatan sekali saat naik ke schema_version 2 agar notes & page_blocks ikut tertarik tanpa Reset Cache Lokal
+    // Auto-reset cursor sekali saat naik versi schema agar tabel baru ikut tertarik tanpa Reset Cache Lokal
     if (Number(store.schema_version || 1) < 2) {
       cfg.last_sync_at = cfg.last_sync_at || {};
       cfg.last_sync_at.catatan = "";
-      store.schema_version = 2;
+    }
+    if (Number(store.schema_version || 1) < 3) {
+      cfg.last_sync_at = cfg.last_sync_at || {};
+      cfg.last_sync_at.keuangan = "";
+      store.schema_version = 3;
     }
 
     for (const mod of modules) {

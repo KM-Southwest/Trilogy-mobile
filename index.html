@@ -72,6 +72,11 @@
           <button type="button" class="icon-btn" id="btnCmdOpen" aria-label="Cari cepat" title="Cari Cepat (Ctrl+K)">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
           </button>
+          <select id="suiteModeSelect" class="mode-pill-btn" aria-label="Pilih mode Trilogy" title="Mode Ringan / Menengah / Dalam">
+            <option value="ringan">Ringan</option>
+            <option value="menengah">Menengah</option>
+            <option value="dalam" selected>Dalam</option>
+          </select>
           <button type="button" class="mode-pill-btn" id="btnLayoutToggle" title="Ganti tampilan Auto / Desktop / HP">
             <span id="layoutToggleLabel">Auto</span>
           </button>
@@ -161,130 +166,19 @@
           </div>
         </section>
 
-        <!-- View: Planer -->
+        <!-- View: Planer (PC Replica: Walk the Talk) -->
         <section id="view-planer" class="view" aria-label="Planer">
-          <div class="section-head">
-            <h2>Planer — Walk the Talk</h2>
-            <button type="button" class="btn btn-primary btn-sm" id="btnAddPlan">+ Rencana</button>
-          </div>
-          <div class="chip-row" role="tablist" aria-label="Mode tampilan Planer">
-            <button type="button" class="chip active" data-plan-view="list">Daftar</button>
-            <button type="button" class="chip" data-plan-view="today">Hari Ini</button>
-            <button type="button" class="chip" data-plan-view="calendar">Kalender</button>
-            <button type="button" class="chip" data-plan-view="kanban">Kanban</button>
-          </div>
-          <div id="planListControls">
-            <input type="text" id="planSearch" class="mb-12" placeholder="🔍 Cari rencana..." />
-            <div class="chip-row" role="tablist" aria-label="Filter status rencana">
-              <button type="button" class="chip active" data-plan-filter="all">Semua</button>
-              <button type="button" class="chip" data-plan-filter="Belum">Belum</button>
-              <button type="button" class="chip" data-plan-filter="On Progress">Progress</button>
-              <button type="button" class="chip" data-plan-filter="Done">Done</button>
-            </div>
-          </div>
-          <div id="planProContainer" class="hidden"></div>
-          <div id="planListSplit" class="split-desktop">
-            <div id="planList" class="stack-list"></div>
-            <div class="section-card">
-              <div class="section-head">
-                <h3>Target (Goals)</h3>
-                <span class="pill subtle" id="goalsCount">0</span>
-              </div>
-              <div id="goalList" class="stack-list"></div>
-            </div>
-          </div>
+          <div id="wttRoot"></div>
         </section>
 
-        <!-- View: Keuangan -->
+        <!-- View: Keuangan (PC Replica: Rise with Purpose) -->
         <section id="view-keuangan" class="view" aria-label="Keuangan">
-          <div class="section-head">
-            <h2>Keuangan</h2>
-            <div style="display:flex;gap:8px;">
-              <button type="button" class="btn btn-ghost btn-sm" id="btnExportCsv">⬇ CSV</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnAddTx">+ Transaksi</button>
-            </div>
-          </div>
-          <div class="kpi-grid two-col">
-            <div class="kpi-card static">
-              <span class="kpi-label">Pemasukan</span>
-              <strong class="kpi-value text-ok" id="finIncome">Rp 0</strong>
-            </div>
-            <div class="kpi-card static">
-              <span class="kpi-label">Pengeluaran</span>
-              <strong class="kpi-value text-danger" id="finExpense">Rp 0</strong>
-            </div>
-          </div>
-
-          <div id="finChartBox"></div>
-
-          <div class="split-desktop">
-            <div class="section-card">
-              <div class="section-head">
-                <h3>Transaksi Terbaru</h3>
-                <span class="pill subtle" id="txCountBadge">0</span>
-              </div>
-              <div id="txList" class="stack-list"></div>
-            </div>
-            <div class="section-card">
-              <div class="section-head">
-                <h3>Hutang &amp; Tabungan</h3>
-              </div>
-              <div id="debtGoalList" class="stack-list"></div>
-            </div>
-          </div>
+          <div id="rwpRoot"></div>
         </section>
 
-        <!-- View: Catatan (3-pane di Desktop, stack di HP) -->
+        <!-- View: Catatan (PC Replica: Rebound with Pride 3-column) -->
         <section id="view-catatan" class="view" aria-label="Catatan">
-          <div class="section-head">
-            <h2>Catatan — Rebound with Pride</h2>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-sm" id="btnOpenGraph">🕸 Graph</button>
-              <button type="button" class="btn btn-ghost btn-sm mobile-hide-btn" id="btnToggleSplit">⧉ Split</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnAddNote">+ Halaman</button>
-            </div>
-          </div>
-
-          <div class="catatan-workspace">
-            <div class="catatan-list-pane">
-              <div id="notebookChips" class="chip-row" aria-label="Filter notebook"></div>
-              <div id="noteGroupChips" class="chip-row hidden" aria-label="Filter grup catatan"></div>
-              <div id="pageList" class="stack-list"></div>
-            </div>
-
-            <!-- Inline Desktop Editor Pane -->
-            <div class="catatan-editor-pane" id="inlineEditorPane">
-              <div id="inlineEditorEmpty" class="empty-state">
-                Pilih halaman catatan di sebelah kiri untuk membaca atau mengedit langsung.
-              </div>
-              <div id="inlineEditorBody" class="hidden">
-                <div class="inline-editor-head">
-                  <input type="text" id="inlineTitle" class="inline-title-input" placeholder="Judul halaman..." />
-                  <button type="button" class="btn btn-primary btn-sm" id="btnInlineSave">Simpan</button>
-                </div>
-                <div class="rte-toolbar" role="toolbar" aria-label="Format teks">
-                  <button type="button" data-rte="bold" title="Tebal"><strong>B</strong></button>
-                  <button type="button" data-rte="italic" title="Miring"><em>I</em></button>
-                  <button type="button" data-rte="underline" title="Garis bawah"><u>U</u></button>
-                  <button type="button" data-rte="formatBlock:H3" title="Heading">H</button>
-                  <button type="button" data-rte="insertUnorderedList" title="Bullet list">•</button>
-                  <button type="button" data-rte="insertOrderedList" title="Numbered list">1.</button>
-                  <button type="button" data-rte="hiliteColor:#7e1e3a" title="Stabilo">🖍</button>
-                </div>
-                <div id="inlineRichEdit" class="rte-surface" contenteditable="true" spellcheck="true"></div>
-                <div id="inlineTablesContainer" class="stack-list mt-12"></div>
-                <div id="inlineInkContainer" class="mt-12"></div>
-                <div id="splitViewPane" class="split-view-pane hidden">
-                  <div class="section-head">
-                    <h3>⧉ Split View (Referensi)</h3>
-                    <select id="splitPageSelect" style="max-width:220px;min-height:34px;"></select>
-                  </div>
-                  <div id="splitPageContent" class="note-preview"></div>
-                </div>
-                <p id="inlineMeta" class="muted tiny mt-12"></p>
-              </div>
-            </div>
-          </div>
+          <div id="rbRoot"></div>
         </section>
 
         <!-- View: Akun & Pengaturan -->
@@ -566,8 +460,11 @@
   </dialog>
 
   <script src="./catatan_pro.js"></script>
+  <script src="./rebound_web.js"></script>
   <script src="./planer_pro.js"></script>
+  <script src="./walk_web.js"></script>
   <script src="./keuangan_pro.js"></script>
+  <script src="./rise_web.js"></script>
   <script src="./polish.js"></script>
   <script src="./v11_pro.js"></script>
   <script src="./app.js"></script>

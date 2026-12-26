@@ -1,4 +1,4 @@
-const CACHE_NAME = "trilogy-android-mvp-v11";
+const CACHE_NAME = "trilogy-android-mvp-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,8 +7,11 @@ const ASSETS = [
   "./supabase.js",
   "./sync.js",
   "./catatan_pro.js",
+  "./rebound_web.js",
   "./planer_pro.js",
+  "./walk_web.js",
   "./keuangan_pro.js",
+  "./rise_web.js",
   "./polish.js",
   "./v11_pro.js",
   "./app.js",
