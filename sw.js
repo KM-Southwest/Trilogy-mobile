@@ -1,4 +1,4 @@
-const CACHE_NAME = "trilogy-android-mvp-v16";
+const CACHE_NAME = "trilogy-android-mvp-v17";
 const ASSETS = [
   "./",
   "./index.html",

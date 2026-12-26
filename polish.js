@@ -108,28 +108,173 @@
       </button>`).join("");
   }
 
+  let orbitRafId = 0;
+
   function renderTrioOrbitHtml() {
     return `
-      <div class="trio-orbit-wrap" aria-label="Trio Orbit Navigasi">
-        <svg viewBox="0 0 180 96" width="170" height="90">
-          <ellipse cx="90" cy="46" rx="68" ry="22" fill="none" stroke="rgba(217,185,155,0.28)" stroke-width="1.2"/>
-          <ellipse cx="90" cy="46" rx="46" ry="15" fill="none" stroke="rgba(166,43,79,0.3)" stroke-width="1" stroke-dasharray="3 3"/>
-          <polygon points="90,36 100,46 90,56 80,46" fill="#7e1e3a" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
-          <g class="orbit-node" data-nav="planer" style="cursor:pointer">
-            <circle cx="152" cy="48" r="14" fill="#e53935" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-            <text x="152" y="52" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">✓</text>
-          </g>
-          <g class="orbit-node" data-nav="keuangan" style="cursor:pointer">
-            <circle cx="56" cy="65" r="15" fill="#f97316" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
-            <text x="56" y="69" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">Rp</text>
-          </g>
-          <g class="orbit-node" data-nav="catatan" style="cursor:pointer">
-            <circle cx="62" cy="24" r="13" fill="#facc15" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
-            <text x="62" y="28" text-anchor="middle" fill="#1b1417" font-size="10" font-weight="800">✎</text>
-          </g>
-        </svg>
-        <div class="muted tiny" style="text-align:center;">Trio Orbit · Klik bola untuk buka</div>
+      <div class="trio-orbit-wrap" aria-label="Trio Orbit 3D Navigasi">
+        <canvas class="trio-orbit-canvas" width="440" height="220" style="width:220px;height:110px;display:block;"></canvas>
+        <div class="muted tiny" style="text-align:center;">Trio Orbit 3D · Hover &amp; klik</div>
       </div>`;
+  }
+
+  function mountTrioOrbit3D(container, onSelect) {
+    if (!container) return;
+    const canvas = container.querySelector(".trio-orbit-canvas");
+    if (!canvas) return;
+    if (orbitRafId) cancelAnimationFrame(orbitRafId);
+
+    const ctx = canvas.getContext("2d");
+    const dpr = 2;
+    const W = canvas.width / dpr;
+    const H = canvas.height / dpr;
+    const cx = W / 2;
+    const cy = H / 2 - 2;
+    const rx = 74;
+    const ry = 24;
+
+    const nodes = [
+      { key: "planer", label: "Planer", icon: "✓", color: "#E53935", phase: 0.0 },
+      { key: "keuangan", label: "Keuangan", icon: "Rp", color: "#F97316", phase: 2.094395 },
+      { key: "catatan", label: "Catatan", icon: "✎", color: "#FACC15", phase: 4.188790 },
+    ];
+
+    let angle = 0;
+    let hoveredKey = null;
+    let hitBoxes = [];
+
+    function shadeHex(hex, amt) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + amt));
+      const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amt));
+      const b = Math.min(255, Math.max(0, (n & 255) + amt));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawFrame() {
+      if (!canvas.isConnected) { orbitRafId = 0; return; }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      // Ambient glow halo
+      const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx * 1.25);
+      aura.addColorStop(0, "rgba(126,30,58,0.42)");
+      aura.addColorStop(0.55, "rgba(126,30,58,0.12)");
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
+
+      // Orbital rings
+      ctx.strokeStyle = "rgba(217,185,155,0.28)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(166,43,79,0.34)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.68, ry * 0.68, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Central 3D diamond core
+      const cg = ctx.createLinearGradient(cx, cy - 12, cx, cy + 12);
+      cg.addColorStop(0, "#d9b99b");
+      cg.addColorStop(0.5, "#7e1e3a");
+      cg.addColorStop(1, "#0c0a0d");
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 11);
+      ctx.lineTo(cx + 11, cy);
+      ctx.lineTo(cx, cy + 11);
+      ctx.lineTo(cx - 11, cy);
+      ctx.closePath();
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Depth-sorted 3D spheres
+      const projected = nodes.map((nd) => {
+        const a = angle + nd.phase;
+        const x = cx + Math.cos(a) * rx;
+        const y = cy + Math.sin(a) * ry;
+        const depth = (Math.sin(a) + 1) / 2;
+        let scale = 0.72 + 0.42 * depth;
+        if (nd.key === hoveredKey) scale += 0.16;
+        return { ...nd, x, y, depth, r: 13.5 * scale };
+      }).sort((a, b) => a.depth - b.depth);
+
+      hitBoxes = [];
+      for (const s of projected) {
+        // Connector line
+        ctx.strokeStyle = s.key === hoveredKey ? "rgba(255,255,255,0.55)" : "rgba(217,185,155,0.22)";
+        ctx.lineWidth = s.key === hoveredKey ? 1.5 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+
+        // Outer glow
+        const gl = ctx.createRadialGradient(s.x, s.y, s.r * 0.4, s.x, s.y, s.r * 1.9);
+        gl.addColorStop(0, `${s.color}66`);
+        gl.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gl;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3D sphere shading
+        const sg = ctx.createRadialGradient(s.x - s.r * 0.32, s.y - s.r * 0.35, s.r * 0.1, s.x, s.y, s.r);
+        sg.addColorStop(0, "#ffffff");
+        sg.addColorStop(0.22, shadeHex(s.color, 35));
+        sg.addColorStop(0.68, s.color);
+        sg.addColorStop(1, shadeHex(s.color, -90));
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.48)";
+        ctx.lineWidth = s.key === hoveredKey ? 1.6 : 0.85;
+        ctx.stroke();
+
+        // Icon glyph
+        ctx.fillStyle = s.key === "catatan" ? "#1d1416" : "#ffffff";
+        ctx.font = `700 ${Math.round(s.r * 0.78)}px system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.icon, s.x, s.y + 0.5);
+
+        hitBoxes.push({ key: s.key, x: s.x, y: s.y, r: s.r });
+      }
+
+      ctx.restore();
+      angle = (angle + (hoveredKey ? 0.006 : 0.02)) % (Math.PI * 2);
+      orbitRafId = requestAnimationFrame(drawFrame);
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (W / rect.width);
+      const my = (e.clientY - rect.top) * (H / rect.height);
+      let hit = null;
+      for (let i = hitBoxes.length - 1; i >= 0; i--) {
+        const hb = hitBoxes[i];
+        const dx = mx - hb.x, dy = my - hb.y;
+        if (dx * dx + dy * dy <= (hb.r + 6) * (hb.r + 6)) { hit = hb.key; break; }
+      }
+      hoveredKey = hit;
+      canvas.style.cursor = hit ? "pointer" : "default";
+    });
+    canvas.addEventListener("mouseleave", () => { hoveredKey = null; canvas.style.cursor = "default"; });
+    canvas.addEventListener("click", () => { if (hoveredKey && onSelect) onSelect(hoveredKey); });
+
+    drawFrame();
   }
 
   function exportTransactionsCsv(txs) {
@@ -162,6 +307,7 @@
     getActiveTheme,
     renderThemePickerHtml,
     renderTrioOrbitHtml,
+    mountTrioOrbit3D,
     exportTransactionsCsv,
   };
 })(window);

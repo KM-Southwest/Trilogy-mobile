@@ -315,9 +315,7 @@
 
     if ($("trioOrbitBox") && window.TrilogyPolish) {
       $("trioOrbitBox").innerHTML = window.TrilogyPolish.renderTrioOrbitHtml();
-      $("trioOrbitBox").querySelectorAll("[data-nav]").forEach((el) => {
-        el.addEventListener("click", () => switchTab(el.dataset.nav));
-      });
+      window.TrilogyPolish.mountTrioOrbit3D($("trioOrbitBox"), (key) => switchTab(key));
     }
 
     const mBox = $("manifestList");
