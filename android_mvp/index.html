@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0a0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Trilogy" />
+  <title>Trilogy Workspace — Android MVP</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="Trilogy" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">Trilogy</h1>
+          <p class="brand-sub" id="headerStatus">Belum login</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="dirty-badge hidden" id="dirtyBadge" title="Perubahan lokal belum disinkronkan">0</span>
+        <button type="button" class="icon-btn primary-soft" id="btnTopSync" aria-label="Sinkron sekarang" title="Sinkron Delta Sync">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Banner -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Views -->
+    <main class="content" id="mainContent">
+      <!-- View: Beranda -->
+      <section id="view-home" class="view active" aria-label="Beranda">
+        <div class="hero-card">
+          <div class="hero-row">
+            <div>
+              <p class="eyebrow">Level 2 Delta Sync</p>
+              <h2 class="hero-title" id="homeGreeting">Siap terhubung</h2>
+              <p class="muted small" id="homeLastSync">Belum pernah sinkron di perangkat ini.</p>
+            </div>
+            <div class="sync-dot" id="syncDot" aria-hidden="true"></div>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="btnHomeSync">Sinkron Sekarang</button>
+            <button type="button" class="btn btn-ghost" id="btnHomeAccount">Pengaturan Akun</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <button type="button" class="kpi-card" data-nav="planer">
+            <span class="kpi-label">Rencana Aktif</span>
+            <strong class="kpi-value" id="kpiPlans">0</strong>
+            <span class="kpi-meta" id="kpiPlansDone">0 selesai</span>
+          </button>
+          <button type="button" class="kpi-card" data-nav="keuangan">
+            <span class="kpi-label">Arus Bersih</span>
+            <strong class="kpi-value accent-gold" id="kpiCashflow">Rp 0</strong>
+            <span class="kpi-meta" id="kpiTxCount">0 transaksi</span>
+          </button>
+          <button type="button" class="kpi-card" data-nav="catatan">
+            <span class="kpi-label">Catatan Sync</span>
+            <strong class="kpi-value" id="kpiNotes">0</strong>
+            <span class="kpi-meta" id="kpiNotebooks">0 notebook</span>
+          </button>
+          <div class="kpi-card static">
+            <span class="kpi-label">Pending Push</span>
+            <strong class="kpi-value" id="kpiDirty">0</strong>
+            <span class="kpi-meta" id="kpiEncMode">Enkripsi aktif</span>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Status Backup Laptop (Level 1)</h3>
+            <span class="pill subtle">Read-only</span>
+          </div>
+          <div id="manifestList" class="stack-list">
+            <p class="muted small">Login &amp; sinkron untuk melihat hash backup terakhir dari laptop.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Planer -->
+      <section id="view-planer" class="view" aria-label="Planer">
+        <div class="section-head">
+          <h2>Planer</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddPlan">+ Rencana</button>
+        </div>
+        <div class="chip-row" role="tablist" aria-label="Filter status rencana">
+          <button type="button" class="chip active" data-plan-filter="all">Semua</button>
+          <button type="button" class="chip" data-plan-filter="Belum">Belum</button>
+          <button type="button" class="chip" data-plan-filter="On Progress">Progress</button>
+          <button type="button" class="chip" data-plan-filter="Done">Done</button>
+        </div>
+        <div id="planList" class="stack-list"></div>
+
+        <div class="section-card mt-16">
+          <div class="section-head">
+            <h3>Target (Goals)</h3>
+            <span class="pill subtle" id="goalsCount">0</span>
+          </div>
+          <div id="goalList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- View: Keuangan -->
+      <section id="view-keuangan" class="view" aria-label="Keuangan">
+        <div class="section-head">
+          <h2>Keuangan</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddTx">+ Transaksi</button>
+        </div>
+        <div class="kpi-grid two-col">
+          <div class="kpi-card static">
+            <span class="kpi-label">Pemasukan</span>
+            <strong class="kpi-value text-ok" id="finIncome">Rp 0</strong>
+          </div>
+          <div class="kpi-card static">
+            <span class="kpi-label">Pengeluaran</span>
+            <strong class="kpi-value text-danger" id="finExpense">Rp 0</strong>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Transaksi Terbaru</h3>
+            <span class="pill subtle" id="txCountBadge">0</span>
+          </div>
+          <div id="txList" class="stack-list"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Hutang &amp; Tabungan</h3>
+          </div>
+          <div id="debtGoalList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- View: Catatan -->
+      <section id="view-catatan" class="view" aria-label="Catatan">
+        <div class="section-head">
+          <h2>Catatan</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddNote">+ Halaman</button>
+        </div>
+        <p class="muted small mb-12">
+          Hanya notebook tidak terkunci yang disinkronkan (sesuai aturan privasi desktop).
+        </p>
+        <div id="notebookChips" class="chip-row"></div>
+        <div id="pageList" class="stack-list"></div>
+      </section>
+
+      <!-- View: Akun -->
+      <section id="view-akun" class="view" aria-label="Akun & Pengaturan">
+        <h2 class="mb-12">Akun &amp; Sync</h2>
+
+        <div class="section-card" id="authCard">
+          <div class="section-head">
+            <h3>Akun Supabase</h3>
+            <span class="pill" id="authBadge">Offline</span>
+          </div>
+
+          <div id="signedOutBox">
+            <label class="field">
+              <span>Email</span>
+              <input type="email" id="inputEmail" autocomplete="email" placeholder="nama@email.com" />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" id="inputPassword" autocomplete="current-password" placeholder="••••••••" />
+            </label>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btnSignIn">Login</button>
+              <button type="button" class="btn btn-ghost" id="btnSignUp">Daftar</button>
+            </div>
+          </div>
+
+          <div id="signedInBox" class="hidden">
+            <p class="small">Login sebagai <strong id="signedInEmail"></strong></p>
+            <p class="muted tiny mono" id="signedInUid"></p>
+            <div class="btn-row mt-12">
+              <button type="button" class="btn btn-primary" id="btnAcctSync">Sinkron Sekarang</button>
+              <button type="button" class="btn btn-danger-ghost" id="btnSignOut">Logout</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Enkripsi TWENC1</h3>
+            <span class="pill subtle">PBKDF2 + Fernet</span>
+          </div>
+          <label class="field">
+            <span>Passphrase Enkripsi</span>
+            <input type="password" id="inputPassphrase" placeholder="Samakan dengan passphrase laptop" autocomplete="off" />
+          </label>
+          <label class="switch-row">
+            <span>Enkripsi record saat push</span>
+            <input type="checkbox" id="chkEncrypt" checked />
+          </label>
+          <p class="muted tiny">
+            Passphrase hanya disimpan sementara di sesi tab (<code>sessionStorage</code>) dan tidak dikirim ke server.
+          </p>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Koneksi Supabase</h3>
+          </div>
+          <label class="field">
+            <span>Supabase URL</span>
+            <input type="url" id="inputSupabaseUrl" placeholder="https://xxxx.supabase.co" />
+          </label>
+          <label class="field">
+            <span>Publishable / Anon Key</span>
+            <input type="text" id="inputSupabaseKey" placeholder="sb_publishable_..." />
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost" id="btnSaveServerCfg">Simpan Konfigurasi</button>
+            <button type="button" class="btn btn-danger-ghost" id="btnResetCache">Reset Cache Lokal</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-head">
+            <h3>Riwayat Sync Per Modul</h3>
+          </div>
+          <div id="syncMetaList" class="stack-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button type="button" class="nav-item active" data-tab="home">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="planer">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+        <span>Planer</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="keuangan">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M7 15h4"/></svg>
+        <span>Keuangan</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="catatan">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Catatan</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="akun">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        <span>Akun</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Dialog: Tambah / Edit Rencana -->
+  <dialog id="planDialog" class="modal">
+    <form method="dialog" id="planForm" class="modal-body">
+      <div class="modal-head">
+        <h3 id="planDialogTitle">Tambah Rencana</h3>
+        <button type="button" class="icon-btn" data-close-dialog="planDialog" aria-label="Tutup">&times;</button>
+      </div>
+      <input type="hidden" id="planSyncId" />
+      <label class="field">
+        <span>Nama Rencana</span>
+        <input type="text" id="planName" required placeholder="Mis. Review anggaran bulanan" />
+      </label>
+      <label class="field">
+        <span>Tipe</span>
+        <select id="planType">
+          <option value="Tanpa Tenggat">Tanpa Tenggat</option>
+          <option value="Bertenggat">Bertenggat</option>
+          <option value="Dilakukan Pada">Dilakukan Pada</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Target Waktu (opsional)</span>
+        <input type="datetime-local" id="planTarget" />
+      </label>
+      <div class="two-col-inline">
+        <label class="field">
+          <span>Status</span>
+          <select id="planStatus">
+            <option value="Belum">Belum</option>
+            <option value="On Progress">On Progress</option>
+            <option value="Done">Done</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Progress (%)</span>
+          <input type="number" id="planProgress" min="0" max="100" value="0" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Catatan</span>
+        <textarea id="planNotes" rows="3" placeholder="Detail singkat..."></textarea>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" data-close-dialog="planDialog">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Tambah Transaksi -->
+  <dialog id="txDialog" class="modal">
+    <form method="dialog" id="txForm" class="modal-body">
+      <div class="modal-head">
+        <h3>Tambah Transaksi</h3>
+        <button type="button" class="icon-btn" data-close-dialog="txDialog" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="two-col-inline">
+        <label class="field">
+          <span>Jenis</span>
+          <select id="txType">
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+            <option value="transfer">Transfer</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Nominal (Rp)</span>
+          <input type="number" id="txAmount" min="1" step="any" required placeholder="50000" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Item / Deskripsi</span>
+        <input type="text" id="txItem" required placeholder="Mis. Makan siang" />
+      </label>
+      <label class="field">
+        <span>Pihak / Toko (opsional)</span>
+        <input type="text" id="txCounterparty" placeholder="Mis. Warung / Klien" />
+      </label>
+      <label class="field">
+        <span>Catatan</span>
+        <textarea id="txNotes" rows="2" placeholder="Opsional"></textarea>
+      </label>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" data-close-dialog="txDialog">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Tambah / Lihat Halaman Catatan -->
+  <dialog id="noteDialog" class="modal">
+    <form method="dialog" id="noteForm" class="modal-body">
+      <div class="modal-head">
+        <h3 id="noteDialogTitle">Tambah Halaman</h3>
+        <button type="button" class="icon-btn" data-close-dialog="noteDialog" aria-label="Tutup">&times;</button>
+      </div>
+      <input type="hidden" id="noteSyncId" />
+      <label class="field">
+        <span>Judul Halaman</span>
+        <input type="text" id="noteTitle" required placeholder="Mis. Ide Proyek Q1" />
+      </label>
+      <label class="field">
+        <span>Ringkasan / Tags (pisahkan koma)</span>
+        <input type="text" id="noteTags" placeholder="kerja, ide, cepat" />
+      </label>
+      <div id="noteMetaPreview" class="muted tiny mb-12 hidden"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-ghost" data-close-dialog="noteDialog">Tutup</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./crypto.js"></script>
+  <script src="./supabase.js"></script>
+  <script src="./sync.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
